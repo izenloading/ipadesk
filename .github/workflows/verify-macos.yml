@@ -9,6 +9,14 @@ on:
       - IPA-Desk-NSH/**
       - LICENSE.md
   workflow_dispatch:
+    inputs:
+      host:
+        description: Build host (both choices verify a universal app)
+        type: choice
+        default: Intel
+        options:
+          - Intel
+          - Apple silicon
 
 permissions:
   contents: read
@@ -20,7 +28,7 @@ concurrency:
 jobs:
   verify:
     if: github.event.deleted != true
-    runs-on: macos-26
+    runs-on: ${{ inputs.host == 'Apple silicon' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 90
     defaults:
       run:

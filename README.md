@@ -20,7 +20,9 @@ cargo test --workspace --locked
 
 ## 自动验证 macOS 发布包
 
-[Verify macOS release](https://github.com/izenloading/ipadesk/actions/workflows/verify-macos.yml) 会在 `main` 上的工程、构建工作流或许可证变更时运行。推送 `v` 开头的标签也会触发构建，标签必须与应用版本一致，例如 `v0.2.0`。有写入权限的维护者可以在工作流页面选择 **Run workflow** 手动运行。
+[Verify macOS release](https://github.com/izenloading/ipadesk/actions/workflows/verify-macos.yml) 会在 `main` 上的工程、构建工作流或许可证变更时运行。推送 `v` 开头的标签也会触发构建，标签必须与应用版本一致，例如 `v0.2.0`。
+
+默认使用 Intel Mac。有写入权限的维护者可以在工作流页面选择 **Run workflow** 手动运行。若排队时间过长，可在 **Build host** 中切换到 Apple 芯片的 Mac。两种构建机都会验证通用版。
 
 [工作流](.github/workflows/verify-macos.yml) 在临时 Mac 上运行格式检查、Clippy 和模拟测试，生成临时签名的通用版 ZIP。解压后会核对版本、签名、许可文件，以及主程序和四个辅助工具的 arm64 与 x86_64 架构。验证结束后只保留运行日志和摘要，不上传应用包，也不创建 GitHub Release。
 
