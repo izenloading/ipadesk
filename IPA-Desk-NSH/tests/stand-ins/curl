@@ -1,0 +1,2 @@
+#!/bin/sh
+echo '{"resultCount":0,"results":[]}'

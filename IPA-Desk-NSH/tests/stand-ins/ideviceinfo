@@ -1,0 +1,2 @@
+#!/bin/sh
+case $4 in ProductType) echo iPhone17,1 ;; ProductVersion) echo 18.2 ;; DeviceName) echo "Test iPhone" ;; esac

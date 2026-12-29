@@ -1,0 +1,26 @@
+# Local planning notes and pre-release review
+/IPA-Desk-Codex.md
+/IPA-Desk-NSH/docs/IPA-Desk-Codex.md
+/OPEN_SOURCE_REVIEW.md
+
+# Finder, local credentials and signing material
+.DS_Store
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+
+# Local downloads and runtime state
+*.ipa
+*.ipa.tmp
+.ipa-desk-*/
+sign-in.command
+versions.json

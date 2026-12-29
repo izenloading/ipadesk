@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+state=${IPA_DESK_STATE:?}
+case $3 in
+--xml)
+  echo '<plist version="1.0"><array>'
+  [ ! -f "$state/installed" ] || "$here/plist" "$(cat "$state/installed")" | sed -n '/<dict>/,$p' | sed 's/.*<dict>/<dict>/; s,</plist>,,'
+  echo '</array></plist>' ;;
+install)
+  echo "Installing 'com.example.demo'"
+  [ ! -f "$state/slow-install" ] || sleep 2
+  if [ -f "$state/refuses" ]; then echo 'ERROR: Install failed. Got error "ApplicationVerificationFailed" with code 0xe8008015: x' >&2; exit 128; fi
+  /usr/bin/unzip -p "$4" Payload/Demo.app/Info.plist | sed -n 's,.*ShortVersionString</key><string>\([^<]*\).*,\1,p' >"$state/installed" ;;
+*) exit 1 ;;
+esac

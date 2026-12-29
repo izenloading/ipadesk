@@ -1,0 +1,31 @@
+[package]
+name = "ipa-desk"
+version = "0.2.0"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[workspace]
+members = ["core"]
+resolver = "3"
+
+[workspace.package]
+authors = ["izenloading <2980606+izenloading@users.noreply.github.com>"]
+license = "Apache-2.0"
+repository = "https://github.com/izenloading/ipadesk"
+
+[dependencies]
+ipa-desk-core = { path = "core" }
+nsh-core = "=0.11.1"
+nsh-base = { version = "=0.11.1", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nsh-platform-macos = { version = "=0.11.1", default-features = false, features = ["svg"] }
+
+[dev-dependencies]
+tempfile = "3"
+nsh-testing = { version = "=0.11.1", default-features = false }
+nsh-engine = { version = "=0.11.1", default-features = false }

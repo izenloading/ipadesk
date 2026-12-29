@@ -1,0 +1,10 @@
+/target/
+/.nsh/
+/dist/
+/vendor/
+.DS_Store
+*.ipa
+*.ipa.tmp
+*.log
+.env
+.env.*
