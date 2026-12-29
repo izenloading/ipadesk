@@ -18,6 +18,12 @@ cargo test --workspace --locked
 
 首次运行 Cargo 可能需要下载依赖。默认测试会生成临时 IPA，使用模拟商店、设备和安装工具，无需 Apple 账号、已连接的手机或预编译的 `vendor/`。要查看完整的窗口交互示例，可以从 [tests/desktop.rs](IPA-Desk-NSH/tests/desktop.rs) 中的 `finds_downloads_and_installs_only_when_confirmed` 读起。
 
+## 自动验证 macOS 发布包
+
+[Verify macOS release](https://github.com/izenloading/ipadesk/actions/workflows/verify-macos.yml) 会在 `main` 上的工程、构建工作流或许可证变更时运行。推送 `v` 开头的标签也会触发构建，标签必须与应用版本一致，例如 `v0.2.0`。有写入权限的维护者可以在工作流页面选择 **Run workflow** 手动运行。
+
+[工作流](.github/workflows/verify-macos.yml) 在临时 Mac 上运行格式检查、Clippy 和模拟测试，生成临时签名的通用版 ZIP。解压后会核对版本、签名、许可文件，以及主程序和四个辅助工具的 arm64 与 x86_64 架构。验证结束后只保留运行日志和摘要，不上传应用包，也不创建 GitHub Release。
+
 ## 一次安装经过哪些步骤
 
 ```mermaid

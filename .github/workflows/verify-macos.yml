@@ -1,0 +1,104 @@
+name: Verify macOS release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - .github/workflows/verify-macos.yml
+      - IPA-Desk-NSH/**
+      - LICENSE.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+jobs:
+  verify:
+    if: github.event.deleted != true
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: IPA-Desk-NSH
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the app version and tag
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "ipa-desk") | .version')
+          if [[ $(jq -er '.version' nsh.json) != "$version" ]]; then
+            echo "::error::nsh.json and Cargo.toml must have the same version"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected the tag v$version for this commit"
+            exit 1
+          fi
+          echo "IPA_VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - name: Prepare the macOS toolchains
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy \
+            --target aarch64-apple-darwin,x86_64-apple-darwin --no-self-update
+          rustc --version
+          go version
+          xcodebuild -version
+          cmake --version
+          pkg-config --version
+
+      - name: Check formatting, lint and run simulated tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+
+      # Finish the native tools first to keep peak memory down on the hosted Mac.
+      - name: Build the four universal helpers
+        run: scripts/build-tools.sh
+
+      - name: Package the universal app with an ad hoc signature
+        run: SIGN_IDENTITY=- scripts/package.sh
+
+      # Keep the app and ZIP on the temporary runner. Do not upload artifacts.
+      - name: Check the extracted ZIP, signature, architectures and notices
+        run: |
+          archive="dist/IPA-Desk-$IPA_VERSION-universal.zip"
+          unpacked=$(mktemp -d)
+          unzip -tq "$archive"
+          ditto -x -k "$archive" "$unpacked"
+          app="$unpacked/IPA Desk.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          contents="$app/Contents"
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$contents/Info.plist")" = "$IPA_VERSION"
+          for file in MacOS/ipa-desk Helpers/{ipatool,idevice_id,ideviceinfo,ideviceinstaller}; do
+            test -x "$contents/$file"
+            for arch in arm64 x86_64; do
+              lipo "$contents/$file" -verify_arch "$arch"
+            done
+          done
+          cmp ../LICENSE.md "$contents/Resources/licenses/LICENSE.md"
+          cmp THIRD_PARTY_NOTICES.md "$contents/Resources/licenses/THIRD_PARTY_NOTICES.md"
+          {
+            echo "### IPA Desk $IPA_VERSION"
+            echo "Verified the ZIP, ad hoc signature, version, notices and both architectures (arm64 and x86_64) for the app and four helpers."
+            echo "No app or archive was uploaded."
+          } >> "$GITHUB_STEP_SUMMARY"
